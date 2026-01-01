@@ -16,4 +16,5 @@ urlpatterns = [
     path('user/', include('user.urls'), name='user'),
     path('article/', include('article.urls')),
     path('navigation/', include('navigation.urls')),
+    path('aids/', include('aids.urls')),
 ]+ static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)

@@ -15,7 +15,6 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
@@ -26,7 +25,6 @@ SECRET_KEY = "django-insecure-_tpf#3q6+9!x69(9jup+jrj_qp10lv8n4=96n-)g68fngh)pmt
 DEBUG = True
 
 ALLOWED_HOSTS = []
-
 
 # Application definition
 
@@ -44,17 +42,23 @@ INSTALLED_APPS = [
     "user",
     "article",
     "navigation",
+    "aids",
 ]
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'rest_framework_simplejwt.authentication.JWTAuthentication',  # 身份验证方案
+    ),
+    'DEFAULT_RENDERER_CLASSES': (
+        'rest_framework.renderers.JSONRenderer',  # 渲染器  JSON 格式
+        'rest_framework.renderers.BrowsableAPIRenderer',  # 可浏览 API
+        'rest_framework.renderers.AdminRenderer',  # Admin 风格界面
     ),
 }
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),  # Access token 过期时间，这里设置为60分钟
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),     # Refresh token 过期时间，这里设置为1天
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),  # Refresh token 过期时间，这里设置为1天
     'ROTATE_REFRESH_TOKENS': False,  # 是否在每次刷新时生成新的 refresh token
     'BLACKLIST_AFTER_ROTATION': True,  # 刷新后是否将旧的 refresh token 加入黑名单
     'ALGORITHM': 'HS256',  # 使用的哈希算法
@@ -72,8 +76,11 @@ MIDDLEWARE = [
 ]
 
 # 所有的都能访问
-# CORS_ORIGIN_ALLOW_ALL = True
-
+CORS_ALLOW_ALL_ORIGINS = True
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
 # 访问白名单
 CORS_ORIGIN_WHITELIST = [
     "http://example.com",
@@ -81,7 +88,28 @@ CORS_ORIGIN_WHITELIST = [
     "http://localhost:8080",
     "http://127.0.0.1:9000",
     "http://localhost:5173",
+    "http://127.0.0.1:5173",
     "http://localhost:5174",
+]
+# 允许的请求方法
+CORS_ALLOW_METHODS = [
+    'GET',
+    'POST',
+    'PUT',
+    'PATCH',
+    'DELETE',
+    'OPTIONS'
+]
+
+# 允许的请求头
+CORS_ALLOW_HEADERS = [
+    'content-type',
+    'authorization',
+    'x-requested-with',
+    'accept',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
 ]
 
 ROOT_URLCONF = "djangoproject.urls"
@@ -108,7 +136,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "djangoproject.wsgi.application"
 
-
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
@@ -119,9 +146,11 @@ DATABASES = {
         # 数据库名字
         'NAME': 'django_mysql',
         # 数据库用户名
-        'USER': 'root',
+        # 'USER': 'root',
+        'USER': 'django_user',
         # 数据库密码
-        'PASSWORD': '123456',
+        # 'PASSWORD': 'Root_MySQL_2025@47.115.138.77',
+        'PASSWORD': 'django_user25@31KLH',
         # 数据库主机地址
         'HOST': '47.115.138.77',
         # 数据库端口号
@@ -139,9 +168,8 @@ DATABASES = {
 #     }
 # }
 STATICFILES_DIRS = [
-	BASE_DIR / "static"
+    BASE_DIR / "static"
 ]
-
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
@@ -150,11 +178,10 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", },
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator", },
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator", },
 ]
-
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.1/topics/i18n/
@@ -167,7 +194,6 @@ USE_I18N = True
 
 USE_TZ = True
 
-
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
@@ -179,4 +205,4 @@ STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 MEDIA_ROOT = BASE_DIR / 'media'
-MEDIA_URL= '/media/'
+MEDIA_URL = '/media/'
