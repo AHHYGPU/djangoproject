@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 from datetime import timedelta
 from pathlib import Path
+import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -22,9 +23,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = "django-insecure-_tpf#3q6+9!x69(9jup+jrj_qp10lv8n4=96n-)g68fngh)pmt"
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# DEBUG = True
+DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = []
+# ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 # Application definition
 
@@ -136,27 +139,38 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "djangoproject.wsgi.application"
 
+
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
 DATABASES = {
     'default': {
-        # 数据库引擎
         'ENGINE': 'django.db.backends.mysql',
-        # 数据库名字
-        'NAME': 'django_mysql',
-        # 数据库用户名
-        # 'USER': 'root',
-        'USER': 'django_user',
-        # 数据库密码
-        # 'PASSWORD': 'Root_MySQL_2025@47.115.138.77',
-        'PASSWORD': 'django_user25@31KLH',
-        # 数据库主机地址
-        'HOST': '47.115.138.77',
-        # 数据库端口号
-        'PORT': '3306',
+        'NAME': os.getenv('MYSQL_DB', 'django_mysql'),
+        'USER': os.getenv('MYSQL_USER', 'django_user'),
+        'PASSWORD': os.getenv('MYSQL_PASSWORD', 'django_user25@31KLH'),
+        'HOST': os.getenv('MYSQL_HOST', '47.115.138.77'),
+        'PORT': os.getenv('MYSQL_PORT', '3306'),
     }
 }
+# DATABASES = {
+#     'default': {
+#         # 数据库引擎
+#         'ENGINE': 'django.db.backends.mysql',
+#         # 数据库名字
+#         'NAME': 'django_mysql',
+#         # 数据库用户名
+#         # 'USER': 'root',
+#         'USER': 'django_user',
+#         # 数据库密码
+#         # 'PASSWORD': 'Root_MySQL_2025@47.115.138.77',
+#         'PASSWORD': 'django_user25@31KLH',
+#         # 数据库主机地址
+#         'HOST': '47.115.138.77',
+#         # 数据库端口号
+#         'PORT': '3306',
+#     }
+# }
 # DATABASES = {
 #     'default': {
 #         'ENGINE': 'django.db.backends.mysql',
@@ -167,9 +181,18 @@ DATABASES = {
 #         'PORT': '3306',
 #     }
 # }
-STATICFILES_DIRS = [
-    BASE_DIR / "static"
-]
+# 收集静态文件
+# 静态文件URL
+STATIC_URL = '/static/'
+
+# 收集目录（必须有）
+STATIC_ROOT = "/app/static"
+
+# # 开发用（可选）  前后端分离不需要这个
+# STATICFILES_DIRS = [
+#     BASE_DIR / 'staticfiles'
+# ]
+
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
@@ -197,12 +220,14 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
-STATIC_URL = "static/"
+# STATIC_URL = "static/"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-MEDIA_ROOT = BASE_DIR / 'media'
+# MEDIA_ROOT = BASE_DIR / 'media'
+# MEDIA_URL = '/media/'
 MEDIA_URL = '/media/'
+MEDIA_ROOT = '/app/media'
