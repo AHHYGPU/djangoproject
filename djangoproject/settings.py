@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 from datetime import timedelta
 from pathlib import Path
 import os
+from dotenv import load_dotenv
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -25,9 +27,17 @@ SECRET_KEY = "django-insecure-_tpf#3q6+9!x69(9jup+jrj_qp10lv8n4=96n-)g68fngh)pmt
 # SECURITY WARNING: don't run with debug turned on in production!
 # DEBUG = True
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
+if DEBUG:
+    print("当前是开发环境")
+else:
+    print("当前是生产环境")
 
 # ALLOWED_HOSTS = []
-ALLOWED_HOSTS = ['*']
+if DEBUG:
+    ALLOWED_HOSTS = ['*']
+else:
+    ALLOWED_HOSTS = ['47.115.138.77']
+
 
 # Application definition
 
@@ -79,7 +89,11 @@ MIDDLEWARE = [
 ]
 
 # 所有的都能访问
-CORS_ALLOW_ALL_ORIGINS = True
+if DEBUG:
+    CORS_ALLOW_ALL_ORIGINS = True
+else:
+    CORS_ALLOW_ALL_ORIGINS = False
+
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -146,11 +160,11 @@ WSGI_APPLICATION = "djangoproject.wsgi.application"
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': os.getenv('MYSQL_DB', 'django_mysql'),
-        'USER': os.getenv('MYSQL_USER', 'django_user'),
-        'PASSWORD': os.getenv('MYSQL_PASSWORD', 'django_user25@31KLH'),
-        'HOST': os.getenv('MYSQL_HOST', '47.115.138.77'),
-        'PORT': os.getenv('MYSQL_PORT', '3306'),
+        'NAME': os.getenv('MYSQL_DB'),
+        'USER': os.getenv('MYSQL_USER'),
+        'PASSWORD': os.getenv('MYSQL_PASSWORD'),
+        'HOST': os.getenv('MYSQL_HOST'),
+        'PORT': os.getenv('MYSQL_PORT'),
     }
 }
 # DATABASES = {
