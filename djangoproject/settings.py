@@ -154,6 +154,18 @@ TEMPLATES = [
 WSGI_APPLICATION = "djangoproject.wsgi.application"
 
 
+# redis 内存数据库
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379/1",  # 用1号库
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        }
+    }
+}
+
+
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
@@ -167,34 +179,7 @@ DATABASES = {
         'PORT': os.getenv('MYSQL_PORT'),
     }
 }
-# DATABASES = {
-#     'default': {
-#         # 数据库引擎
-#         'ENGINE': 'django.db.backends.mysql',
-#         # 数据库名字
-#         'NAME': 'django_mysql',
-#         # 数据库用户名
-#         # 'USER': 'root',
-#         'USER': 'django_user',
-#         # 数据库密码
-#         # 'PASSWORD': 'Root_MySQL_2025@47.115.138.77',
-#         'PASSWORD': 'django_user25@31KLH',
-#         # 数据库主机地址
-#         'HOST': '47.115.138.77',
-#         # 数据库端口号
-#         'PORT': '3306',
-#     }
-# }
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.mysql',
-#         'NAME': 'django_mysql',
-#         'USER': 'root',
-#         'PASSWORD': '123456',
-#         'HOST': '127.0.0.1',
-#         'PORT': '3306',
-#     }
-# }
+
 # 收集静态文件
 # 静态文件URL
 STATIC_URL = '/static/'
