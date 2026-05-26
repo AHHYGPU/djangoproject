@@ -1,59 +1,85 @@
-from django.shortcuts import render
-from rest_framework.response import Response
-from .serializers import ArticleSerializer
-from rest_framework.views import APIView
-from rest_framework import status, permissions
-from .models import Article
-from django.views.decorators.csrf import csrf_exempt
-from django.utils.decorators import method_decorator
-from rest_framework.permissions import IsAuthenticated
-import hashlib
+import logging
+from django.core.cache import cache
 from django.db.models import F
 from rest_framework.pagination import PageNumberPagination
+from rest_framework import permissions, status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from .models import Article
+from .serializers import ArticleSerializer
+from .utils import (
+    build_article_detail_cache_key,
+    build_article_list_cache_key,
+    build_article_search_cache_key,
+)
 
-from django.core.cache import cache
 
-# 推荐文章功能
+logger = logging.getLogger(__name__)
+
+
+def invalidate_article_caches(article_id=None):
+    try:
+        cache.delete_pattern("article_list_page_*")
+        cache.delete_pattern("article_search_*")
+    except AttributeError:
+        logger.warning("Current cache backend does not support delete_pattern")
+    cache.delete("hot_articles")
+    cache.delete("recommend_articles")
+    if article_id is not None:
+        cache.delete(build_article_detail_cache_key(article_id))
+
+
 class RecommendArticleAPIView(APIView):
     def get(self, request):
         cache_key = "recommend_articles"
-
         data = cache.get(cache_key)
-        if data:
-            print("推荐走缓存")
+        if data is not None:
             return Response({'code': 200, 'data': data})
 
         articles = Article.objects.order_by('-up', '-publish_time')[:5]
         serializer = ArticleSerializer(articles, many=True)
-
         data = serializer.data
-
         cache.set(cache_key, data, timeout=120)
-
-        print("推荐走数据库")
         return Response({'code': 200, 'data': data})
 
-# 热门文章功能
+
 class HotArticleAPIView(APIView):
     def get(self, request):
         cache_key = "hot_articles"
-
         data = cache.get(cache_key)
-        if data:
-            print("热门走缓存")
+        if data is not None:
             return Response({'code': 200, 'data': data})
 
         articles = Article.objects.order_by('-up')[:10]
         serializer = ArticleSerializer(articles, many=True)
-
         data = serializer.data
-
         cache.set(cache_key, data, timeout=300)
-
-        print("热门走数据库")
         return Response({'code': 200, 'data': data})
 
-# 文章点赞功能
+
+class ArticleDetailAPIView(APIView):
+    def get(self, request):
+        article_id = request.query_params.get('id')
+        if not article_id:
+            return Response({'code': 400, 'message': '文章id不能为空'}, status=status.HTTP_400_BAD_REQUEST)
+
+        cache_key = build_article_detail_cache_key(article_id)
+        data = cache.get(cache_key)
+        if data is not None:
+            return Response({'code': 200, 'data': data})
+
+        try:
+            article = Article.objects.select_related("author").get(id=article_id)
+        except Article.DoesNotExist:
+            return Response({'code': 404, 'message': '文章不存在'}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = ArticleSerializer(article)
+        data = serializer.data
+        cache.set(cache_key, data, timeout=120)
+        return Response({'code': 200, 'data': data})
+
+
 class LikeArticleAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -62,51 +88,41 @@ class LikeArticleAPIView(APIView):
         action = request.data.get('action')
 
         if action not in ['up', 'down']:
-            return Response({'code': 400, 'message': '参数错误'})
+            return Response({'code': 400, 'message': '参数错误'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             Article.objects.get(id=article_id)
         except Article.DoesNotExist:
-            return Response({'code': 404, 'message': '文章不存在'})
+            return Response({'code': 404, 'message': '文章不存在'}, status=status.HTTP_404_NOT_FOUND)
 
-        # 原子性更新
         if action == 'up':
             Article.objects.filter(id=article_id).update(up=F('up') + 1)
         else:
             Article.objects.filter(id=article_id).update(down=F('down') + 1)
 
-        # 清缓存（简单方案：清空所有文章相关缓存）
-        cache.delete_pattern("article_list_page_*")  # 如果cache backend支持
-        cache.delete("hot_articles")
-        cache.delete("recommend_articles")
-
+        invalidate_article_caches(article_id=article_id)
         return Response({'code': 200, 'message': '操作成功'})
 
 
-# 获取文章视图类
 class GetArticleAPIView(APIView):
     def get(self, request):
         paginator = PageNumberPagination()
-        paginator.page_size = 10  # 每页10条
-
-        articles = Article.objects.all().order_by('-publish_time')
-        page_obj = paginator.paginate_queryset(articles, request)
-
-        # 缓存分页后的结果
+        paginator.page_size = 10
         page = request.GET.get('page', 1)
-        cache_key = f"article_list_page_{page}"
-        data = cache.get(cache_key)
+        cache_key = build_article_list_cache_key(page, paginator.page_size)
+        payload = cache.get(cache_key)
+        if payload is not None:
+            return Response({'code': 200, **payload})
 
-        if not data:
-            serializer = ArticleSerializer(page_obj, many=True)
-            data = serializer.data
-            cache.set(cache_key, data, timeout=60)
-
-        return Response({
-            'code': 200,
-            'data': data,
-            'total_pages': page_obj.paginator.num_pages  # 改成 page_obj
-        })
+        articles = Article.objects.select_related("author").all()
+        page_obj = paginator.paginate_queryset(articles, request)
+        serializer = ArticleSerializer(page_obj, many=True)
+        payload = {
+            'data': serializer.data,
+            'total_pages': paginator.page.paginator.num_pages,
+        }
+        cache.set(cache_key, payload, timeout=60)
+        return Response({'code': 200, **payload})
 
 
 class SearchArticleAPIView(APIView):
@@ -114,46 +130,29 @@ class SearchArticleAPIView(APIView):
         keyword = request.query_params.get('question', '').strip()
 
         if not keyword:
-            return Response({'code': 400, 'message': '请输入搜索关键词'})
+            return Response({'code': 400, 'message': '请输入搜索关键词'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # 安全的缓存键
-        keyword_hash = hashlib.md5(keyword.encode()).hexdigest()
-        cache_key = f"article_search_{keyword_hash}"
+        cache_key = build_article_search_cache_key(keyword)
 
         data = cache.get(cache_key)
-        if data:
-            print("搜索走缓存")
+        if data is not None:
             return Response({'code': 200, "data": data})
 
-        articles = Article.objects.filter(question__icontains=keyword)
+        articles = Article.objects.select_related("author").filter(question__icontains=keyword)
         serializer = ArticleSerializer(articles, many=True)
         data = serializer.data
 
         cache.set(cache_key, data, timeout=60)
-        print("搜索走数据库")
         return Response({'code': 200, "data": data})
 
 
-# 发布文章视图类
-# @method_decorator(csrf_exempt, name='dispatch')
 class PublishArticleAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
         serializer = ArticleSerializer(data=request.data)
         if serializer.is_valid():
-            # 关键修改：手动将当前认证用户设置为作者
-            # 假设 Article 模型中的 author 字段关联到 User 模型
             serializer.save(author=request.user)
-            cache.delete_pattern("article_list_page_*")
-            cache.delete("recommend_articles")
-            cache.delete("hot_articles")
-            # 额外优化：设置初始分数
-            # 也可以在这里设置 up=0, down=0，而不是依赖前端
-            # serializer.save(author=request.user, up=0, down=0)
-
+            invalidate_article_caches()
             return Response({'code': 200, "message": '发布成功'})
-        else:
-            # 你现在可以查看打印出的错误信息，但应该不需要了
-            print("ArticleSerializer Errors:", serializer.errors)
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

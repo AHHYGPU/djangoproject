@@ -3,17 +3,21 @@ from .models import Article
 
 
 class ArticleSerializer(serializers.ModelSerializer):
+    author = serializers.CharField(source="author.username", read_only=True)
+
     class Meta:
         model = Article
-        fields = '__all__'
+        fields = ["id", "question", "answer", "author", "up", "down", "publish_time"]
+        read_only_fields = ["id", "author", "up", "down", "publish_time"]
 
-    # TUDO 校验文章的长度，参考user\view中的校验方式，可以校验文章的长度，答案的长度啥的，点赞限制什么类型
-        # fields = ['username', 'password']
-        # extra_kwargs = {'password': {'write_only': True, 'min_length': 5}}
+    def validate_question(self, value):
+        value = value.strip()
+        if len(value) < 5:
+            raise serializers.ValidationError("问题至少需要 5 个字符。")
+        return value
 
-    # def create(self, validated_data):
-    #     user = User.objects.create_user(
-    #         username=validated_data['username'],
-    #         password=validated_data['password'],
-    #     )
-    #     return user
+    def validate_answer(self, value):
+        value = value.strip()
+        if len(value) < 5:
+            raise serializers.ValidationError("答案至少需要 5 个字符。")
+        return value

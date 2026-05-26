@@ -13,30 +13,31 @@ from datetime import timedelta
 from pathlib import Path
 import os
 from dotenv import load_dotenv
-load_dotenv()
-
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
+
+def get_bool_env(name, default=False):
+    value = os.getenv(name, str(default))
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def get_list_env(name, default=""):
+    value = os.getenv(name, default)
+    return [item.strip() for item in value.split(",") if item.strip()]
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-_tpf#3q6+9!x69(9jup+jrj_qp10lv8n4=96n-)g68fngh)pmt"
+SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-secret-key-change-me")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-# DEBUG = True
-DEBUG = os.getenv('DEBUG', 'False') == 'True'
+DEBUG = get_bool_env("DEBUG", False)
 if DEBUG:
-    print("当前是开发环境")
+    ALLOWED_HOSTS = ["*"]
 else:
-    print("当前是生产环境")
-
-# ALLOWED_HOSTS = []
-if DEBUG:
-    ALLOWED_HOSTS = ['*']
-else:
-    ALLOWED_HOSTS = ['47.115.138.77']
+    ALLOWED_HOSTS = get_list_env("ALLOWED_HOSTS", "47.115.138.77")
 
 
 # Application definition
@@ -59,14 +60,17 @@ INSTALLED_APPS = [
 ]
 
 REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',  # 身份验证方案
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
-    'DEFAULT_RENDERER_CLASSES': (
-        'rest_framework.renderers.JSONRenderer',  # 渲染器  JSON 格式
-        'rest_framework.renderers.BrowsableAPIRenderer',  # 可浏览 API
-        'rest_framework.renderers.AdminRenderer',  # Admin 风格界面
+    "DEFAULT_RENDERER_CLASSES": (
+        "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.BrowsableAPIRenderer",
+        "rest_framework.renderers.AdminRenderer",
     ),
+    "DEFAULT_THROTTLE_RATES": {
+        "ai_requests": "20/minute",
+    },
 }
 
 SIMPLE_JWT = {
@@ -88,7 +92,6 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-# 所有的都能访问
 if DEBUG:
     CORS_ALLOW_ALL_ORIGINS = True
 else:
@@ -98,8 +101,7 @@ CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
-# 访问白名单
-CORS_ORIGIN_WHITELIST = [
+CORS_ALLOWED_ORIGINS = [
     "http://example.com",
     "http://www.example.com",
     "http://localhost:8080",
