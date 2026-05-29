@@ -1,0 +1,131 @@
+# 双机开发指南
+
+master 放“目前“确认能用的版本
+feature 放“正在“开发的版本
+
+平时都在 feature 分支上面做，等你觉得这个功能已经写完了、测试过了、能用了，再把它合并回 master。
+
+？那要怎么合并呢
+
+## 开发流程如下
+### 1、先回到 master，拿到新稳定代码
+```
+git checkout master
+git pull origin master
+```
+
+意思就是：
+- 切回主分支
+- 确保你的主分支是最新的
+
+### 2、开一个新的功能分支
+比如你要做“文章搜索优化”：
+```
+git checkout -b feature/article-search
+```
+意思就是：
+
+- 从当前 master 复制出一个新分支
+- 这个分支专门做“文章搜索优化”
+
+### 3、 在这个 feature 分支里开发
+你就在这个分支里：
+
+- 改代码
+- 跑项目
+- 测试功能
+- 多次提交都可以
+
+比如：
+```
+git add .
+git commit -m "优化文章搜索逻辑"
+```
+如果没做完，也可以继续改，再提交一次：
+```
+git add .
+git commit -m "修复搜索接口分页问题"
+```
+
+### 4. 开发过程中，可以随时推到 GitHub
+```
+git push -u origin feature/article-search
+```
+
+这样做的好处是：
+
+- 代码不会只留在本机
+- 你在 Mac 改一半，回家可以在 Windows 接着改
+- 就算电脑出问题，也不怕丢
+
+
+### 5. 功能确认没问题后，再合并回 master
+当你觉得这个功能已经可以用了：
+```
+git checkout master
+git pull origin master
+git merge feature/article-search
+git push origin master
+```
+意思就是：
+
+- 回到稳定分支
+- 把这个功能分支的成果并进来
+- 再把稳定版本推到 GitHub
+### 6. 功能分支可以删掉，也可以先留着
+合并完，如果你觉得这个分支没用了，可以删：
+```
+git branch -d feature/article-search
+git push origin --delete feature/article-search
+```
+
+不删也行，但时间长了分支会很多。
+
+#### 你平时只要记住一句话
+新需求、新功能、新一轮修改，先开 feature；确认稳定后，再进 master。
+
+
+## 场景复现
+
+### 场景一：在 Mac 开始做新功能
+```
+git checkout master
+git pull origin master
+git checkout -b feature/xxx
+```
+
+然后开发、提交、推送：
+```
+git add .
+git commit -m "xxxx"
+git push -u origin feature/xxx
+```
+
+### 场景二：回家在 Windows 继续同一个功能
+```
+git fetch origin
+git checkout feature/xxx
+git pull origin feature/xxx
+```
+然后继续改，继续提交：
+```
+git add .
+git commit -m "xxxx"
+git push
+```
+### 场景三：这个功能完成了，要进入稳定版本
+```
+git checkout master
+git pull origin master
+git merge feature/xxx
+git push origin master
+```
+
+你现在最适合的理解方式
+你不用一开始把 Git 想得太复杂。
+你就记成下面这个版本就够了：
+
+- master：已经能用的版本
+- feature/...：我正在改的版本
+- 开发时：一直在 feature/...
+- 改好了：再合并进 master

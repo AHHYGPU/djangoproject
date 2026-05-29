@@ -1,0 +1,44 @@
+### 安装 Python
+最顺手的做法是这样：
+```
+brew install python@3.12
+```
+
+装好后确认版本：
+```
+python3.12 --version
+```
+然后进入项目目录创建虚拟环境：
+```
+cd /Users/kadmin/myproject/djangoproject
+python3.12 -m venv .venv
+```
+自定义环境名称
+```
+cd /Users/kadmin/myproject/djangoproject
+
+python3.12 -m venv .venv --prompt djan
+
+source .venv/bin/activate
+```
+
+激活虚拟环境：
+```
+source .venv/bin/activate
+```
+激活后你会看到命令行前面多一个 (.venv)。
+
+接着升级 pip 并安装依赖：
+```
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+以后你每次进这个项目，基本就是：
+```
+cd /Users/kadmin/myproject/djangoproject
+source .venv/bin/activate
+```
+退出虚拟环境：
+```
+deactivate
+```
